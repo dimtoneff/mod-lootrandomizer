@@ -20,6 +20,10 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 
+#ifdef MOD_PLAYERBOTS
+#include "PlayerbotMgr.h"
+#endif
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -39,6 +43,16 @@ namespace
     constexpr uint8 MAX_PLAYER_LEVEL = 80;
     constexpr uint32 ITEM_SUBCLASS_MISC_PET = 2;
     constexpr uint32 ITEM_SUBCLASS_MISC_MOUNT = 5;
+
+    inline bool IsPlayerBot(Player* player)
+    {
+#ifdef MOD_PLAYERBOTS
+        return player && PlayerbotsMgr::instance().GetPlayerbotAI(player) != nullptr;
+#else
+        (void)player;
+        return false;
+#endif
+    }
 
     struct EligibleItemTypes
     {
@@ -887,7 +901,7 @@ namespace
                         itemId, LootCategoryName(category), killed->GetEntry(),
                         killer ? killer->GetName() : "<none>", chance);
 
-                if (_announce.load() && killer && killer->GetSession() && !killer->GetSession()->IsHeadless())
+                if (_announce.load() && killer && killer->GetSession() && !IsPlayerBot(killer))
                 {
                     ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
                     ChatHandler(killer->GetSession()).PSendSysMessage(
